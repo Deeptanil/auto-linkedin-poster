@@ -85,17 +85,25 @@ class TokenManager:
 
         # ── Refresh zone ──────────────────────────────────────────────────────
         if days_left <= config.REFRESH_DAYS_BEFORE_EXPIRY:
-            print(f"[token_manager] Attempting auto-refresh (≤ {config.REFRESH_DAYS_BEFORE_EXPIRY} days).")
-            try:
-                new_tokens = self._refresh_access_token()
-                self._update_github_secrets(new_tokens)
-                notify_token_refreshed(new_tokens["expiry_iso"])
-                result["refreshed"] = True
-                result["new_expiry"] = new_tokens["expiry_iso"]
-            except Exception as e:
-                msg = f"Auto-refresh failed: {e}"
-                print(f"[token_manager] {msg}", file=sys.stderr)
-                result["errors"].append(msg)
+            if not self.refresh_token:
+                print(
+                    f"[token_manager] Access token is within refresh window (≤ {config.REFRESH_DAYS_BEFORE_EXPIRY} days), "
+                    "but LINKEDIN_REFRESH_TOKEN is not configured — skipping auto-refresh (manual OAuth renewal required before expiry)."
+                )
+                if days_left <= 0:
+                    result["errors"].append("Access token has expired and LINKEDIN_REFRESH_TOKEN is not configured.")
+            else:
+                print(f"[token_manager] Attempting auto-refresh (≤ {config.REFRESH_DAYS_BEFORE_EXPIRY} days).")
+                try:
+                    new_tokens = self._refresh_access_token()
+                    self._update_github_secrets(new_tokens)
+                    notify_token_refreshed(new_tokens["expiry_iso"])
+                    result["refreshed"] = True
+                    result["new_expiry"] = new_tokens["expiry_iso"]
+                except Exception as e:
+                    msg = f"Auto-refresh failed: {e}"
+                    print(f"[token_manager] {msg}", file=sys.stderr)
+                    result["errors"].append(msg)
 
         # ── Refresh token expiry warning ──────────────────────────────────────
         # LinkedIn refresh tokens last 365 days from issuance.

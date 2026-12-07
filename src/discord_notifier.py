@@ -144,6 +144,24 @@ def notify_post_error(error_msg: str) -> bool:
     return _send(payload)
 
 
+def notify_token_error(error_msg: str) -> bool:
+    """Notify that the token health check / refresh workflow failed."""
+    payload = {
+        "embeds": [
+            _build_embed(
+                title="❌ LinkedIn Token Check FAILED",
+                description=(
+                    "The LinkedIn token health check workflow encountered an error.\n"
+                    "**Check your GitHub Actions logs for details.**"
+                ),
+                colour=COLOUR_DANGER,
+                fields=[{"name": "Error", "value": f"```{error_msg[:500]}```", "inline": False}],
+            )
+        ]
+    }
+    return _send(payload)
+
+
 def notify_token_warning(days_left: int, token_type: str = "Access Token") -> bool:
     """Warn that a LinkedIn OAuth token is expiring soon."""
     if days_left <= 7:

@@ -94,8 +94,8 @@ jobs:
           from pathlib import Path
           sys.path.insert(0, str(Path.cwd()))
           try:
-              from src.discord_notifier import notify_post_error
-              notify_post_error('GitHub Actions refresh-token workflow failed. Check workflow run logs.')
+              from src.discord_notifier import notify_token_error
+              notify_token_error('GitHub Actions refresh-token workflow failed. Check workflow run logs.')
           except Exception as e:
               print(f'Failed sending Discord failure alert: {e}')
           "
