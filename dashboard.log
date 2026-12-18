@@ -1,19 +1,5 @@
---- Posting Pipeline Run Started: 2026-12-18 09:58:29.524375 ---
+--- Posting Pipeline Run Started: 2026-12-18 10:31:28.825078 ---
 ============================================================
   LinkedIn Post Publisher (Batch Queue & Memory Engine)
 ============================================================
-  Tone:     Auto
-  Dry run:  False
-  Force:    False
-  Replenish Only: False
-
-[1/5] Token check skipped.
-[2/5] Loading memory...
-  Voice profile:  [OK]
-  Achievements:   [OK]
-  Recent context: [X] (none found)
-  Approved posts: 0
-  Pending drafts: 0
-
-[!] No approved posts in queue. Skipping schedule execution.
-    Please run the local dashboard, approve some drafts, and sync to GitHub.
+[!] Current IST time (16:01) is outside allowed posting window (07:30 - 15:30 IST). Skipping posting.
