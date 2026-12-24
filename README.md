@@ -1,4 +1,4 @@
-# 🚀 LinkedIn Post Publisher (Human-in-the-Loop Queue)
+![auto-linkedin-poster](.github/social-preview.png)
 
 > Post authentic, high-impact LinkedIn updates on schedule. Add, review, edit, and approve posts in your visual dashboard. GitHub Actions automatically publishes your approved posts—100% free with no monthly subscriptions.
 
