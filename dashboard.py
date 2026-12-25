@@ -365,7 +365,24 @@ def update_env_file(env_keys: dict):
             setattr(config, k, str(v))
 
 
-def run_oauth_flow_background(client_id: str, client_secret: str):
+def _sync_tokens_to_github_secrets(env_keys: dict, gh_token: str = "", gh_repo: str = "") -> bool:
+    """Push non-empty token secrets to GitHub Secrets if PAT and repo are available."""
+    token = (gh_token or os.getenv("GITHUB_TOKEN", "")).strip()
+    repo = (gh_repo or os.getenv("GITHUB_REPOSITORY", "")).strip()
+    if not token or not repo:
+        return False
+    try:
+        from src.token_manager import TokenManager
+        tm = TokenManager()
+        tm.github_token = token
+        tm.repo = repo
+        return tm.sync_secrets_to_github(env_keys)
+    except Exception as e:
+        print(f"[dashboard] GitHub Secrets sync warning: {e}", file=sys.stderr)
+        return False
+
+
+def run_oauth_flow_background(client_id: str, client_secret: str, gh_token: str = "", gh_repo: str = ""):
     global oauth_state
     
     server = None
@@ -457,6 +474,7 @@ def run_oauth_flow_background(client_id: str, client_secret: str):
                 "LINKEDIN_MEMBER_URN": member_urn,
             }
             update_env_file(env_keys)
+            github_synced = _sync_tokens_to_github_secrets(env_keys, gh_token, gh_repo)
 
             with oauth_lock:
                 oauth_state["status"] = "success"
@@ -465,6 +483,7 @@ def run_oauth_flow_background(client_id: str, client_secret: str):
                     "refresh_token": refresh_token,
                     "token_expiry": access_expiry,
                     "member_urn": member_urn,
+                    "github_synced": github_synced,
                     "secrets_summary": env_keys
                 }
         except Exception as e:
@@ -538,6 +557,8 @@ def start_token_auth():
 
         client_id = (data.get("client_id") or "").strip() or os.getenv("LINKEDIN_CLIENT_ID", "").strip()
         client_secret = (data.get("client_secret") or "").strip() or os.getenv("LINKEDIN_CLIENT_SECRET", "").strip()
+        gh_token = (data.get("gh_token") or "").strip()
+        gh_repo = (data.get("gh_repo") or "").strip()
 
         if not client_id or not client_secret:
             return jsonify({
@@ -560,7 +581,7 @@ def start_token_auth():
                 "client_secret": client_secret
             }
 
-        t = threading.Thread(target=run_oauth_flow_background, args=(client_id, client_secret), daemon=True)
+        t = threading.Thread(target=run_oauth_flow_background, args=(client_id, client_secret, gh_token, gh_repo), daemon=True)
         t.start()
 
         scope_str = " ".join(REQUIRED_SCOPES)
@@ -625,7 +646,11 @@ def save_token_manual():
             return jsonify({"status": "error", "message": "No valid token fields provided."}), 400
 
         update_env_file(env_updates)
-        return jsonify({"status": "success", "message": "Token configuration updated and saved to .env!"})
+        gh_token = (data.get("gh_token") or "").strip()
+        gh_repo = (data.get("gh_repo") or "").strip()
+        github_synced = _sync_tokens_to_github_secrets(env_updates, gh_token, gh_repo)
+        msg = "Token configuration updated, saved to .env, and synced to GitHub Secrets!" if github_synced else "Token configuration updated and saved to .env!"
+        return jsonify({"status": "success", "github_synced": github_synced, "message": msg})
     except Exception as e:
         return jsonify({"status": "error", "message": f"Failed to save configuration: {e}"}), 500
 

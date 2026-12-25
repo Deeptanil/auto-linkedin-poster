@@ -2051,6 +2051,10 @@
                 if (!queueData.settings) {
                     queueData.settings = { post_interval_days: 3 };
                 }
+                if (queueData.token_expiry) {
+                    localStorage.setItem('gh_token_expiry', queueData.token_expiry);
+                    fetchTokenInfo();
+                }
                 updateCountsDisplay();
                 renderPosts();
             } catch (err) {
@@ -3002,16 +3006,22 @@
             secretsBox.style.display = 'block';
 
             try {
-                await safeApiCall('/api/token/save_manual', {
+                const res = await safeApiCall('/api/token/save_manual', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         LINKEDIN_ACCESS_TOKEN: token,
                         LINKEDIN_MEMBER_URN: urn,
-                        LINKEDIN_TOKEN_EXPIRY: expiry
+                        LINKEDIN_TOKEN_EXPIRY: expiry,
+                        gh_token: storageProvider.ghToken || '',
+                        gh_repo: storageProvider.ghRepo || ''
                     })
                 });
-                showToast('Token configuration saved!', 'success');
+                if (storageProvider.isCloud) {
+                    queueData.token_expiry = expiry;
+                    storageProvider.saveQueue(queueData, "chore: sync token expiry [skip ci]").catch(() => {});
+                }
+                showToast(res.message || 'Token configuration saved!', 'success');
                 await fetchTokenInfo();
             } catch (e) {
                 showToast('Formatted GitHub Secrets ready to copy below!', 'success');
@@ -3071,10 +3081,18 @@
             }
         }
 
-        function updateStoredTokenExpiry(dateVal) {
+        async function updateStoredTokenExpiry(dateVal) {
             if (!dateVal) return;
             const iso = new Date(dateVal).toISOString();
             localStorage.setItem('gh_token_expiry', iso);
+            if (storageProvider.isCloud) {
+                queueData.token_expiry = iso;
+                try {
+                    await storageProvider.saveQueue(queueData, "chore: sync token expiry [skip ci]");
+                } catch (e) {
+                    console.warn("Could not sync token expiry to state branch:", e);
+                }
+            }
             showToast(`Token expiry tracked to ${new Date(dateVal).toLocaleDateString()}`, 'success');
             fetchTokenInfo();
         }
@@ -3312,7 +3330,12 @@
                 const data = await safeApiCall('/api/token/start', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ client_id: clientId, client_secret: clientSecret })
+                    body: JSON.stringify({
+                        client_id: clientId,
+                        client_secret: clientSecret,
+                        gh_token: storageProvider.ghToken || '',
+                        gh_repo: storageProvider.ghRepo || ''
+                    })
                 });
 
                 if (data.auth_url) {
@@ -3359,7 +3382,18 @@
                     notice.style.display = 'none';
                     latestTokenResult = data.result;
 
-                    showToast('LinkedIn OAuth Token generated successfully!', 'success');
+                    if (data.result.token_expiry) {
+                        localStorage.setItem('gh_token_expiry', data.result.token_expiry);
+                        if (storageProvider.isCloud) {
+                            queueData.token_expiry = data.result.token_expiry;
+                            storageProvider.saveQueue(queueData, "chore: sync token expiry [skip ci]").catch(() => {});
+                        }
+                    }
+
+                    const syncMsg = data.result.github_synced
+                        ? 'Token generated, saved to .env, & synced to GitHub Secrets!'
+                        : 'LinkedIn OAuth Token generated & saved to .env!';
+                    showToast(syncMsg, 'success');
                     await fetchTokenInfo();
 
                     const secretsBox = document.getElementById('tokenSecretsBox');

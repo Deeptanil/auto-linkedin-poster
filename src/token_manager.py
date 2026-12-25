@@ -192,28 +192,39 @@ class TokenManager:
         Update GitHub repository secrets with the new token values.
         Requires GITHUB_TOKEN with `secrets: write` permission.
         """
+        secrets_to_update = {
+            "LINKEDIN_ACCESS_TOKEN": new_tokens.get("access_token", ""),
+            "LINKEDIN_REFRESH_TOKEN": new_tokens.get("refresh_token", ""),
+            "LINKEDIN_TOKEN_EXPIRY": new_tokens.get("expiry_iso", ""),
+        }
+        self.sync_secrets_to_github(secrets_to_update)
+
+    def sync_secrets_to_github(self, secrets_dict: dict) -> bool:
+        """
+        Encrypt and upload non-empty secrets in `secrets_dict` to GitHub Actions Secrets.
+        Returns True if at least one secret was updated, False otherwise.
+        """
         if not self.github_token or not self.repo:
             print(
                 "[token_manager] GITHUB_TOKEN or GITHUB_REPOSITORY not set — "
                 "cannot auto-update secrets. Update them manually.",
                 file=sys.stderr,
             )
-            return
+            return False
+
+        filtered = {k: v for k, v in secrets_dict.items() if v and str(v).strip()}
+        if not filtered:
+            return False
 
         pub_key_info = self._get_github_public_key()
         pub_key_id   = pub_key_info["key_id"]
         pub_key_val  = pub_key_info["key"]
 
-        secrets_to_update = {
-            "LINKEDIN_ACCESS_TOKEN":  new_tokens["access_token"],
-            "LINKEDIN_REFRESH_TOKEN": new_tokens["refresh_token"],
-            "LINKEDIN_TOKEN_EXPIRY":  new_tokens["expiry_iso"],
-        }
-
-        for secret_name, secret_value in secrets_to_update.items():
-            encrypted = self._encrypt_secret(pub_key_val, secret_value)
+        for secret_name, secret_value in filtered.items():
+            encrypted = self._encrypt_secret(pub_key_val, str(secret_value))
             self._put_github_secret(secret_name, encrypted, pub_key_id)
             print(f"[token_manager] Updated GitHub Secret: {secret_name}")
+        return True
 
     def _get_github_public_key(self) -> dict:
         url = GH_PUBLIC_KEY_API.format(repo=self.repo)

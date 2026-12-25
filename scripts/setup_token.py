@@ -263,41 +263,48 @@ def main():
     print("─" * 65)
     print()
 
-    # Save to local .env for local testing
-    save = input("Save to local .env file for local testing? (y/N): ").strip().lower()
-    if save == "y":
-        env_path = Path(__file__).parent.parent / ".env"
-        lines = []
-        if env_path.exists():
-            lines = env_path.read_text(encoding="utf-8").splitlines()
+    # Save to local .env automatically
+    env_path = Path(__file__).parent.parent / ".env"
+    lines = []
+    if env_path.exists():
+        lines = env_path.read_text(encoding="utf-8").splitlines()
 
-        # Update or append each key
-        env_keys = {
-            "LINKEDIN_CLIENT_ID":            client_id,
-            "LINKEDIN_CLIENT_SECRET":        client_secret,
-            "LINKEDIN_ACCESS_TOKEN":         access_token,
-            "LINKEDIN_REFRESH_TOKEN":        refresh_token,
-            "LINKEDIN_TOKEN_EXPIRY":         access_expiry_iso,
-            "LINKEDIN_REFRESH_TOKEN_EXPIRY": refresh_expiry_iso,
-            "LINKEDIN_MEMBER_URN":           member_urn,
-        }
+    env_keys = {
+        "LINKEDIN_CLIENT_ID":            client_id,
+        "LINKEDIN_CLIENT_SECRET":        client_secret,
+        "LINKEDIN_ACCESS_TOKEN":         access_token,
+        "LINKEDIN_REFRESH_TOKEN":        refresh_token,
+        "LINKEDIN_TOKEN_EXPIRY":         access_expiry_iso,
+        "LINKEDIN_REFRESH_TOKEN_EXPIRY": refresh_expiry_iso,
+        "LINKEDIN_MEMBER_URN":           member_urn,
+    }
 
-        updated_keys = set()
-        new_lines = []
-        for line in lines:
-            key_part = line.split("=")[0].strip() if "=" in line else ""
-            if key_part in env_keys:
-                new_lines.append(f'{key_part}="{env_keys[key_part]}"')
-                updated_keys.add(key_part)
-            else:
-                new_lines.append(line)
+    updated_keys = set()
+    new_lines = []
+    for line in lines:
+        key_part = line.split("=")[0].strip() if "=" in line else ""
+        if key_part in env_keys:
+            new_lines.append(f'{key_part}="{env_keys[key_part]}"')
+            updated_keys.add(key_part)
+        else:
+            new_lines.append(line)
 
-        for key, val in env_keys.items():
-            if key not in updated_keys:
-                new_lines.append(f'{key}="{val}"')
+    for key, val in env_keys.items():
+        if key not in updated_keys:
+            new_lines.append(f'{key}="{val}"')
 
-        env_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
-        print(f"✓ Saved to {env_path}")
+    env_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+    print(f"✓ Auto-updated local .env at {env_path}")
+
+    # Auto-sync to GitHub Secrets if GITHUB_TOKEN and GITHUB_REPOSITORY are configured
+    try:
+        sys.path.insert(0, str(Path(__file__).parent.parent))
+        from src.token_manager import TokenManager
+        tm = TokenManager()
+        if tm.sync_secrets_to_github(env_keys):
+            print("✓ Auto-synced LinkedIn secrets to GitHub Repository Secrets!")
+    except Exception as e:
+        print(f"Note: Could not auto-sync GitHub Secrets ({e}). Update them manually if needed.")
 
     print()
     print("Setup complete! 🎉")

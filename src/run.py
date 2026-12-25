@@ -307,6 +307,8 @@ def main():
     # Stamp the post time so the dashboard coverage-date calculation
     # knows whether today's post has already been sent.
     queue["last_posted_at"] = datetime.now(timezone.utc).isoformat()
+    if config.LINKEDIN_TOKEN_EXPIRY:
+        queue["token_expiry"] = config.LINKEDIN_TOKEN_EXPIRY
 
     # Save queues
     mem.save_posts_queue(queue)
