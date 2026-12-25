@@ -1,5 +1,45 @@
---- Posting Pipeline Run Started: 2026-12-24 15:01:31.664511 ---
+--- Posting Pipeline Run Started: 2026-12-25 15:49:17.930762 ---
 ============================================================
   LinkedIn Post Publisher (Batch Queue & Memory Engine)
 ============================================================
-[!] Current IST time (20:31) is outside allowed posting window (07:30 - 15:30 IST). Skipping posting.
+  Tone:     Auto
+  Dry run:  False
+  Force:    True
+  Replenish Only: False
+
+[1/5] Token check skipped.
+[2/5] Loading memory...
+  Voice profile:  [X] (not set)
+  Achievements:   [X] (not set)
+  Recent context: [X] (none found)
+  Approved posts: 1
+  Pending drafts: 0
+
+[!] Only 1 approved post remaining in queue. Alerting Discord...
+
+────────────────────────────────────────────────────────────
+CURRENT APPROVED POST TO PUBLISH:
+────────────────────────────────────────────────────────────
+I got tired of pulling my phone out while riding just to check the next turn.
+Mounting a phone on handlebars works until you hit traffic, rain, or quick errands around town. I already had a Mi Smart Band 5 sitting on my wrist, so I wired it up through Gadgetbridge to handle turn-by-turn cues right on the band.
+
+Getting a budget tracker to cooperate took a bit of tinkering:
+• Flashed a custom FONT 1 .ft file through Gadgetbridge so characters render cleanly on the small display
+• Worked around :shortcode: emoji quirks (like :pleased:) that show up as raw text when font tables do not line up
+• Used Gadgetbridge notification routing and device broadcasts to push quick glanceable prompts without keeping the vendor app running
+
+It is a tiny screen and definitely not a full map, which is actually the point. A buzz and a short cue on the wrist keep my eyes on the road and my phone in my pocket.
+If you have tinkered with Gadgetbridge, custom .ft fonts, or .bin watchfaces on older Mi Bands, what tweaks ended up sticking for you?
+
+#Gadgetbridge #MiBand5 #Wearables #OpenSource #ProductEngineering
+────────────────────────────────────────────────────────────
+
+[4/5] Posting to LinkedIn...
+  [video] Found video attachment at: E:\Pupu Do not delete\Documents\Pupu\Projects\linkedin-poster\memory\images\1798126229892_1000182237.mp4
+  [video] Uploading video to LinkedIn...
+  [video] Upload complete. Video URN: urn:li:video:D5610AQFEJpYSCVk5rQ
+  [video] Creating LinkedIn post with video...
+  [OK] Post published! URN: urn:li:ugcPost:7542172180500045824
+[5/5] Updating queues and logging history...
+
+🎉 All done! Post is live on LinkedIn. Cache queue updated.
