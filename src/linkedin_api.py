@@ -139,26 +139,67 @@ class LinkedInAPI:
         data = r.json()
         value = data.get("value", {})
         upload_instructions = value.get("uploadInstructions", [])
-        upload_url = upload_instructions[0].get("uploadUrl") if upload_instructions else value.get("uploadUrl")
+        upload_token = value.get("uploadToken", "")
         video_urn = value.get("video")
-        
-        if not upload_url or not video_urn:
+
+        if not video_urn or (not upload_instructions and not value.get("uploadUrl")):
             raise LinkedInAPIError(200, f"initializeUpload video returned invalid response: {data}")
-            
-        # 2. PUT binary payload to uploadUrl
+
+        # 2. PUT binary payload (chunked if uploadInstructions provided)
         put_headers = {
-            "Authorization": f"Bearer {self.access_token}"
+            "Authorization": f"Bearer {self.access_token}",
+            "Content-Type": "application/octet-stream",
         }
-        
-        put_r = requests.put(
-            upload_url,
-            headers=put_headers,
-            data=video_bytes,
-            timeout=120
-        )
-        if not put_r.ok:
-            raise LinkedInAPIError(put_r.status_code, f"Failed video upload to uploadUrl: {put_r.text[:500]}")
-            
+        uploaded_part_ids = []
+
+        if upload_instructions:
+            for idx, instr in enumerate(upload_instructions, 1):
+                part_url = instr.get("uploadUrl")
+                first_byte = instr.get("firstByte", 0)
+                last_byte = instr.get("lastByte", len(video_bytes) - 1)
+                chunk = video_bytes[first_byte : last_byte + 1]
+
+                put_r = requests.put(
+                    part_url,
+                    headers=put_headers,
+                    data=chunk,
+                    timeout=120,
+                )
+                if not put_r.ok:
+                    raise LinkedInAPIError(
+                        put_r.status_code,
+                        f"Failed video upload part {idx}/{len(upload_instructions)}: {put_r.text[:500]}",
+                    )
+                etag = put_r.headers.get("ETag") or put_r.headers.get("etag")
+                if etag:
+                    uploaded_part_ids.append(etag.strip('"'))
+
+            # 3. Finalize chunked video upload
+            finalize_url = f"{config.LINKEDIN_API_BASE}/rest/videos?action=finalizeUpload"
+            finalize_payload = {
+                "finalizeUploadRequest": {
+                    "video": video_urn,
+                    "uploadToken": upload_token,
+                    "uploadedPartIds": uploaded_part_ids,
+                }
+            }
+            fin_r = requests.post(
+                finalize_url,
+                headers=self._headers(),
+                json=finalize_payload,
+                timeout=30,
+            )
+            self._raise_for_status(fin_r)
+        else:
+            put_r = requests.put(
+                value.get("uploadUrl"),
+                headers=put_headers,
+                data=video_bytes,
+                timeout=120,
+            )
+            if not put_r.ok:
+                raise LinkedInAPIError(put_r.status_code, f"Failed video upload to uploadUrl: {put_r.text[:500]}")
+
         return video_urn
 
     def create_video_post(
