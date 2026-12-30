@@ -1,5 +1,5 @@
---- Posting Pipeline Run Started: 2026-12-30 14:38:10.075109 ---
+--- Posting Pipeline Run Started: 2026-12-30 15:29:18.464246 ---
 ============================================================
   LinkedIn Post Publisher (Batch Queue & Memory Engine)
 ============================================================
-[!] Current IST time (20:08) is outside allowed posting window (07:30 - 15:30 IST). Skipping posting.
+[!] Current IST time (20:59) is outside allowed posting window (07:30 - 15:30 IST). Skipping posting.
