@@ -17,7 +17,12 @@
       "reasoning": "Discusses Deeptanil's obsession with clean, zero-latency UX (inspired by Nothing) and how he implemented optimistic UI state updates for STRAYED."
     }
   ],
-  "pending": [],
+  "pending": [
+    {
+      "post_text": "Google replaced Assistant with Gemini on Android, and the one-tap Select Text overlay vanished.\n\nMost third-party text grabbers try to bring it back using AccessibilityService. The problem is that banking and UPI apps detect active accessibility services and lock you out until you turn them off.\n\nSo I built TextLens, a lightweight standalone Android app in Kotlin and Jetpack Compose with zero AccessibilityService, zero Root, and zero background polling.\n\nHere is how it works under the hood:\n1. VoiceInteractionService grabs both native AssistStructure text nodes and the rendered screen bitmap when triggered.\n2. Offline Google ML Kit OCR downscales frames above 1440px, extracts text from images and WebViews, and merges everything in reading order.\n3. If you want to keep Gemini on your power button, a Quick Settings Tile and a Home Screen Widget trigger one-shot MediaProjection capture instead.\n4. Tap or drag to select lines or words, trigger smart URL, email, or phone actions, or send the captured screen straight to Gemini.\n\nWith R8 shrinking and ABI filtering, the signed APK sits at ~20 MB and holds ~0% idle battery.\n\nWould you rather replace your default assistant for 1-gesture capture or keep Gemini and trigger from Quick Settings?\n\nhttps://textlens.deeptanil.in\n\n#android #kotlin #jetpackcompose #mlkit #opensource",
+      "reasoning": "Highlights TextLens (zero AccessibilityService Android screen text grabber) in Deeptanil's pragmatic builder voice with concrete engineering details, zero long dashes, and a direct question."
+    }
+  ],
   "settings": {
     "post_interval_days": 3
   }
